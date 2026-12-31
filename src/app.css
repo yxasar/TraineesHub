@@ -1,0 +1,703 @@
+/* Layout metrics mirror the Figma frame "Dashboard - Desktop" (1440x960):
+   sidebar 248px, top bar 72px, content inset 32px, 16px gutters, 270x128 stat cards. */
+
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--uui-surface-higher); }
+
+.shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr); /* minmax(0,...) lets the content column shrink instead of widening the page */
+    grid-template-rows: 72px 1fr;
+    height: 100vh;
+    background: var(--uui-surface-higher);
+}
+
+/* ---------- Sidebar ---------- */
+
+.sidebar {
+    grid-row: 1 / 3;
+    background: var(--uui-surface-main);
+    border-right: 1px solid var(--uui-divider);
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    box-sizing: border-box;
+    overflow-x: hidden; /* keeps labels from spilling while the width animates */
+}
+
+/* Toggle sits first in the DOM (so it is first in tab order and visually at the top).
+   Expanded: brand left, toggle at the right edge. Collapsed: toggle above the logo. */
+.sidebar-head { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 37px; }
+.sidebar-toggle { flex: none; }
+
+.brand { display: flex; align-items: center; gap: 13px; white-space: nowrap; }
+.brand-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* primary-10/-70 clears WCAG AA in both themes (5.34 light, 5.05 dark);
+       white on primary-50 is only 3.11 and fails. */
+    background: var(--uui-primary-10);
+    color: var(--uui-primary-70);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+.brand-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+
+.nav { display: flex; flex-direction: column; gap: 8px; }
+
+/* Sidebar items are Buttons, not VerticalTabButton: the latter renders
+   role="tab", which requires a role="tablist" parent and fails
+   aria-required-parent inside a <nav>. Figma's selected state is a filled
+   200x36 pill, applied here via Button's own theme variables. */
+.nav-item {
+    width: 100%;
+    justify-content: flex-start;
+    border-radius: 6px;
+}
+/* The dark theme sets the border under .uui-theme-loveship_dark .uui-button.uui-fill-none.uui-color-secondary
+   (4 classes), so this needs to be at least as specific to stay borderless in both themes. */
+.sidebar .nav-item.uui-button.uui-fill-none.uui-color-secondary {
+    --uui-btn-border: transparent;
+    --uui-btn-border-hover: transparent;
+    --uui-btn-border-active: transparent;
+    --uui-btn-bg-hover: var(--uui-surface-higher);
+}
+.nav-item .uui-caption { flex: 1; text-align: left; }
+.sidebar .nav-item.is-active {
+    --uui-btn-bg: var(--uui-primary-10);
+    --uui-btn-bg-hover: var(--uui-primary-10);
+    --uui-btn-caption: var(--uui-primary-70);
+    --uui-btn-icon: var(--uui-primary-70);
+    background: var(--uui-primary-10);
+    color: var(--uui-primary-70);
+    fill: var(--uui-primary-70);
+}
+
+/* Labels for inputs the Figma design leaves unlabeled (search, chat composer):
+   visually hidden, but present for assistive tech. */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Recent chats sit under the primary nav and only render while AI Chat is selected. */
+.recent-chats { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; min-height: 0; overflow-y: auto; }
+.sidebar .recent-title { margin: 0; padding: 0 12px 4px; font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: 0.4px; text-transform: uppercase; color: var(--uui-text-secondary); }
+.recent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.recent-row { display: flex; align-items: center; gap: 2px; border-radius: 6px; }
+.recent-row:hover, .recent-row:focus-within { background: var(--uui-surface-higher); }
+.sidebar .recent-item { flex: 1; min-width: 0; --uui-btn-bg-hover: transparent; }
+.recent-item .uui-caption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Smaller, lighter, and hidden until the row is hovered. It is hidden with opacity (not display)
+   so its 24px slot is always reserved: nothing shifts when it appears, and it stays focusable. */
+.recent-row .recent-more {
+    flex: none;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+    --uui-icon_btn: var(--uui-text-tertiary);
+    --uui-icon_btn-hover: var(--uui-text-primary);
+    --uui-icon_btn-active: var(--uui-text-primary);
+}
+.recent-empty { padding: 0 12px; }
+.nav-spacer { flex: 1; min-height: 16px; }
+.nav-divider { height: 1px; background: var(--uui-divider); margin: 0 0 19px; }
+.nav-account { display: flex; flex-direction: column; gap: 4px; }
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 0 32px;
+    background: var(--uui-surface-main);
+    border-bottom: 1px solid var(--uui-divider);
+}
+.topbar .page-title { margin: 0; font-size: 20px; font-weight: 600; color: var(--uui-text-primary); }
+.topbar-spacer { flex: 1; }
+
+.bell { position: relative; display: flex; }
+.bell-dot {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--uui-critical-50);
+    border: 1px solid var(--uui-surface-main);
+    box-sizing: content-box;
+}
+
+.user-chip {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+.user-chip:hover { background: var(--uui-surface-higher); }
+.user-chip .meta { display: flex; flex-direction: column; text-align: left; line-height: 1.3; }
+.avatar-initials {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--uui-primary-10);
+    color: var(--uui-primary-70);
+    font-size: 14px;
+    font-weight: 600;
+}
+.status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--uui-success-50);
+    margin-right: 6px;
+}
+
+/* ---------- Content ---------- */
+
+.content { overflow: auto; padding: 28px 32px 32px; box-sizing: border-box; }
+.page-title { margin: 0 0 16px; font-size: 24px; font-weight: 600; color: var(--uui-text-primary); }
+
+.row { display: flex; align-items: center; gap: 12px; }
+.row.end { justify-content: flex-end; }
+.row.between { justify-content: space-between; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+
+.greeting { display: flex; flex-direction: column; gap: 6px; padding-bottom: 11px; }
+.greeting h2 { margin: 0; font-size: 28px; font-weight: 600; line-height: 34px; color: var(--uui-text-primary); }
+
+/* Figma: four 270px cards with 16px gutters; two columns 548/564 with a 16px gutter. */
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.grid2 { display: grid; grid-template-columns: 548fr 564fr; gap: 16px; }
+.grid2-even { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* UUI's Panel is documented as a vertical flex container but ships without the
+   display rule, so cards declare it here — FlexSpacer bottom-alignment needs it. */
+.card {
+    display: flex;
+    flex-direction: column;
+    background: var(--uui-surface-main);
+    border: 1px solid var(--uui-divider);
+    border-radius: 8px;
+    padding: 24px;
+    box-sizing: border-box;
+}
+.card h4 { margin: 0 0 16px; font-size: 16px; font-weight: 600; color: var(--uui-text-primary); }
+.card.card-compact { padding: 12px 16px; }
+.card.card-row { padding: 16px 20px; }
+.card.card-row .dot { margin-top: 0; }
+.card-head { margin-bottom: 8px; }
+.card-head h4 { margin: 0; }
+.card-foot { margin-top: 24px; }
+
+/* ProgressBar's smallest size is 12px; Figma uses 6px and 8px tracks.
+   UUI sets the height on the component root, so cx overrides it the same way
+   its own IndicatorBar does. */
+.progress-slim { height: 6px; }
+.progress-track { height: 8px; }
+
+.stat-card { padding: 20px; min-height: 128px; display: flex; flex-direction: column; }
+.stat-card .stat-value { font-size: 28px; font-weight: 700; line-height: 34px; color: var(--uui-text-primary); margin-top: 16px; }
+.stat-card .stat-foot { margin-top: auto; padding-top: 10px; }
+
+/* Progress ring — 120px with a 65% sweep, as in the Figma "Learning Progress" card. */
+.ring-wrap { position: relative; width: 120px; height: 120px; flex: none; }
+.ring-wrap svg { display: block; transform: rotate(-90deg); }
+/* Same tokens UUI's ProgressBar resolves to (--uui-progress_bar-bg /
+   -progress-bg), so the ring matches every other progress indicator in both
+   themes. Those two are scoped to the component root, so the values are used
+   directly rather than inherited. */
+.ring-track { fill: none; stroke: var(--uui-secondary-20); stroke-width: 10; }
+.ring-value { fill: none; stroke: var(--uui-primary-50); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.4s ease; }
+.ring-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--uui-text-primary);
+}
+.progress-body { display: flex; gap: 24px; align-items: flex-start; }
+.progress-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.focus-meta { margin-top: 16px; }
+
+.reminder-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; }
+.reminder-row + .reminder-row { border-top: 1px solid var(--uui-divider); }
+.reminder-row .reminder-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+/* Priority dot — red/amber/green, as in the Figma reminder rows. */
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-top: 6px; }
+.dot.high { background: var(--uui-critical-50); }
+.dot.medium { background: var(--uui-warning-50); }
+.dot.low { background: var(--uui-success-50); }
+
+/* AI assistant suggestion cards — 532x100 in Figma, 29px below the input row. */
+.ai-cards { margin-top: 28px; }
+.skill-tags { flex-wrap: wrap; margin: 4px 0; }
+.ai-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    width: 100%;
+    min-height: 100px;
+    padding: 20px;
+    box-sizing: border-box;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    background: var(--uui-surface-main);
+    border: 1px solid var(--uui-divider);
+    border-radius: 8px;
+}
+.ai-card:hover { border-color: var(--uui-primary-50); background: var(--uui-primary-5); }
+.ai-card .ai-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ai-card .ai-card-arrow { flex: none; display: flex; align-items: center; color: var(--uui-primary-50); }
+.ai-card .ai-card-arrow svg { width: 24px; height: 24px; fill: currentColor; }
+
+.big { font-size: 28px; font-weight: 700; color: var(--uui-text-primary); }
+.muted { color: var(--uui-text-secondary); }
+
+/* ---------- Chat / call screens ---------- */
+
+.chat-wrap { display: flex; flex-direction: column; height: calc(100vh - 132px); }
+.chat-wrap > .chat-main { flex: 1; }
+.chat-main { display: flex; flex-direction: column; min-height: 0; gap: 12px; }
+.messages { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px 0; }
+.bubble {
+    max-width: 520px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--uui-surface-main);
+    border: 1px solid var(--uui-divider);
+}
+.bubble.me { align-self: flex-end; background: var(--uui-primary-10); border-color: var(--uui-primary-10); }
+.msg-row { display: flex; gap: 10px; align-items: flex-start; }
+.msg-row.me { justify-content: flex-end; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.call-screen {
+    height: calc(100vh - 132px);
+    /* Deliberately dark in both themes — neutral-80 stays night800 in each. */
+    background: var(--uui-neutral-80);
+    border-radius: 8px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+.call-controls { position: absolute; bottom: 36px; display: flex; gap: 24px; }
+.call-back { position: absolute; top: 16px; left: 16px; }
+/* Your own camera / shared screen, as small previews in the corner. */
+.call-self { position: absolute; top: 16px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; max-width: calc(100% - 140px); }
+.call-tile { margin: 0; position: relative; width: 220px; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #000; border: 1px solid rgba(255, 255, 255, 0.3); }
+.call-tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.call-tile video.mirrored { transform: scaleX(-1); }
+.call-tile figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 12px; line-height: 16px; color: #fff; background: rgba(0, 0, 0, 0.55); }
+.call-error { max-width: 420px; padding: 0 16px; text-align: center; }
+
+.unread { width: 8px; height: 8px; border-radius: 50%; background: var(--uui-primary-50); flex: none; margin-top: 7px; }
+
+.profile-progress { margin-top: 8px; }
+
+/* The button sizes itself to its icon, so pin a 24px box (WCAG minimum target size)
+   and draw the smaller icon centred inside it. */
+.recent-row .recent-more { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+.recent-row .recent-more svg { width: 14px; height: 14px; }
+/* Reveal on hover, keyboard focus, or while its menu is open. */
+.recent-row:hover .recent-more,
+/* :focus-visible (keyboard) rather than :focus-within, so a mouse click that returns focus
+   to the button after the menu closes does not leave it showing. */
+.recent-row:has(.recent-item:focus-visible) .recent-more,
+.recent-row .recent-more:focus-visible,
+.recent-row .recent-more.is-open { opacity: 1; }
+/* Touch screens have no hover, so the control would be unreachable. */
+@media (hover: none) { .recent-row .recent-more { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .recent-row .recent-more { transition: none; } }
+
+/* ---------- Collapsed sidebar ---------- */
+
+.shell { transition: grid-template-columns 0.2s ease; }
+.shell.is-collapsed { grid-template-columns: 72px minmax(0, 1fr); }
+.is-collapsed .sidebar { padding: 24px 12px; }
+.is-collapsed .sidebar-head { flex-direction: column; justify-content: flex-start; gap: 12px; padding-bottom: 25px; }
+.is-collapsed .brand-text { display: none; }
+.is-collapsed .nav-account, .is-collapsed .nav { align-items: stretch; }
+.is-collapsed .sidebar .nav-item { justify-content: center; }
+/* Captions stay in the DOM (they are the buttons' accessible names) but are visually hidden. */
+.is-collapsed .nav-item .uui-caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) { .shell { transition: none; } }
+
+.reminder-desc { margin-top: 2px; }
+
+/* Notifications default to the bottom-left, which covers the sidebar's account links.
+   Dock them bottom-right instead. */
+/* UUI pins each toast at left: 24px using `.UIp2Qc.uui-snackbar .uui-snackbar-item-wrapper-self` (3 classes), which
+   sits over the sidebar's account links. Dock toasts bottom-right; the extra class + body beats that rule. */
+body .uui-snackbar.uui-snackbar .uui-snackbar-item-wrapper-self { left: auto; right: 24px; }
+
+/* ---------- Peer Connect ---------- */
+
+/* Compact mentor name at the right of the tab row (under the Schedule meeting button). */
+.mentor-chip-label { display: inline-flex; align-items: center; gap: 8px; }
+.mentor-popup-action { width: 100%; }
+/* This week's session: the Message button with View / Reschedule / Cancel stacked beneath it. */
+.session-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; flex: none; min-width: 120px; }
+.session-actions > * { width: 100%; }
+/* Peer History rows open a details dialog. */
+.session-row { cursor: pointer; }
+.session-row:hover, .session-row:focus-visible { border-color: var(--uui-primary-50); background: var(--uui-primary-5); }
+.message-preview { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inline-note { display: inline; }
+.content .section-title { margin: 8px 0 0; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--uui-text-primary); }
+.session-when { display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
+.session-topic { margin-top: 2px; }
+.peer-empty { padding: 8px 0; }
+
+/* ---------- My Profile & Settings ---------- */
+
+/* Availability dot colours (green is the default .status-dot). */
+.status-dot.busy { background: var(--uui-critical-50); }
+.status-dot.away { background: var(--uui-warning-50); }
+
+.profile-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.profile-id { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.profile-meta { margin-top: 4px; flex-wrap: wrap; }
+
+/* Two columns when there is room, one when there is not. min(100%, ...) keeps narrow screens from overflowing. */
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: start; }
+.profile-grid { align-items: stretch; }
+
+.about-text { white-space: pre-line; line-height: 22px; }
+.info-list { display: grid; grid-template-columns: minmax(96px, 140px) 1fr; gap: 10px 16px; margin: 0; font-size: 14px; line-height: 20px; }
+.info-list dt { color: var(--uui-text-secondary); }
+.info-list dd { margin: 0; color: var(--uui-text-primary); overflow-wrap: anywhere; }
+.info-empty { color: var(--uui-text-tertiary); }
+.info-note { margin-top: 16px; }
+
+.skill-group + .skill-group { margin-top: 12px; }
+.skill-group .skill-tags { margin: 6px 0 0; }
+
+/* Settings: one card, sections separated by dividers. Each section is a short intro on the left and its controls on
+   the right; flex-wrap stacks them on narrow screens. */
+.settings-card { padding: 0 24px; gap: 0; }
+.settings-section { display: flex; flex-wrap: wrap; gap: 16px 32px; padding: 24px 0; }
+.settings-section + .settings-section { border-top: 1px solid var(--uui-divider); }
+.settings-intro { flex: 1 1 220px; max-width: 280px; min-width: 0; }
+.settings-card .settings-intro h4 { margin: 0 0 4px; }
+.settings-fields { flex: 3 1 360px; min-width: 0; max-width: 640px; }
+.setting-list { display: flex; flex-direction: column; gap: 20px; }
+.setting-row { display: flex; flex-direction: column; gap: 4px; }
+.setting-desc { padding-left: 44px; }
+.field-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; align-items: start; }
+.settings-footer { padding: 16px 0; border-top: 1px solid var(--uui-divider); }
+
+/* Labels inside the Edit Profile skills editor. */
+.field-label { margin-bottom: 4px; }
+.field-hint { padding: 4px 0; }
+
+/* Phones: the top bar has to fit, so the user chip keeps the avatar and drops the text beside it. */
+@media (max-width: 520px) {
+    .topbar { padding: 0 16px; gap: 12px; }
+    .topbar .page-title { font-size: 18px; }
+    .user-chip .meta { display: none; }
+    .content { padding: 20px 16px 24px; }
+}
+
+/* ---------- Chat: header buttons, attachments ---------- */
+.chat-head { flex-wrap: wrap; row-gap: 8px; }
+.attach-tray { display: flex; flex-direction: column; gap: 8px; }
+.attach-pending { display: flex; flex-wrap: wrap; gap: 8px; }
+.shared-files { display: flex; flex-direction: column; gap: 8px; }
+.bubble .shared-files:not(:first-child) { margin-top: 8px; }
+.shared-file { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--uui-divider); border-radius: 8px; background: var(--uui-surface-main); color: var(--uui-text-primary); text-decoration: none; max-width: 100%; }
+.shared-file:hover { border-color: var(--uui-primary-50); }
+.shared-file img { width: 72px; height: 54px; object-fit: cover; border-radius: 6px; flex: none; }
+.shared-file-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none; border-radius: 6px; background: var(--uui-primary-10); color: var(--uui-primary-70); }
+.shared-file-icon svg { width: 18px; height: 18px; fill: currentColor; }
+.shared-file-text { display: flex; flex-direction: column; min-width: 0; }
+.shared-file-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shared-file-size { font-size: 12px; color: var(--uui-text-secondary); }
+
+/* ---------- Call screen: labelled controls ---------- */
+.call-controls { align-items: flex-start; }
+.call-control { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; }
+.call-control-label { font-size: 12px; line-height: 16px; color: #fff; white-space: nowrap; }
+.call-mode { opacity: 0.8; }
+.pending-file { max-width: 300px; }
+/* UUI's typography styles links blue; a shared file's name should read as normal text (the blue is 3.1:1 on white). */
+.uui-typography a.shared-file, .uui-typography a.shared-file:visited { color: var(--uui-text-primary); text-decoration: none; }
+
+/* Create Reminder, Custom repeat: the seven weekdays as a vertical checkbox list, and a narrow count field. */
+.day-list { display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+.repeat-count { max-width: 260px; }
+
+/* ---------- Mock Exam (inside AI Chat) ---------- */
+.bubble.mock { max-width: min(680px, 100%); min-width: 0; }
+.bubble.mock > * + * { margin-top: 10px; }
+.typing { display: inline-flex; gap: 4px; align-items: center; height: 18px; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--uui-text-tertiary); animation: typing-dot 1s infinite ease-in-out; }
+.typing i:nth-child(2) { animation-delay: 0.15s; }
+.typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing-dot { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: 0.6; } }
+.mock-topics { display: flex; flex-wrap: wrap; gap: 8px; }
+.mock-actions { padding-top: 4px; gap: 12px; }
+.mock-add { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.mock-add-label { font-size: 12px; font-weight: 600; color: var(--uui-text-secondary); }
+.mock-add-note { min-height: 0; }
+.mock-q { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mock-q-head { align-items: center; }
+.mock-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mock-option { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--uui-divider); border-radius: 8px; font-size: 14px; background: var(--uui-surface-main); }
+.mock-option.correct { border-color: var(--uui-success-50); background: var(--uui-success-5, var(--uui-surface-main)); }
+.mock-option.wrong { border-color: var(--uui-critical-50); background: var(--uui-critical-5, var(--uui-surface-main)); }
+.mock-mark { width: 18px; height: 18px; flex: none; display: inline-flex; }
+.mock-mark svg { width: 18px; height: 18px; fill: currentColor; }
+.mock-option.correct .mock-mark { color: var(--uui-success-60, var(--uui-success-50)); }
+.mock-option.wrong .mock-mark { color: var(--uui-critical-60, var(--uui-critical-50)); }
+.mock-option-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mock-note { font-size: 12px; color: var(--uui-text-secondary); white-space: nowrap; }
+.mock-why { padding-top: 2px; }
+.mock-result { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mock-result-head { align-items: center; }
+.mock-score { display: flex; align-items: baseline; gap: 12px; }
+.mock-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 0; }
+.mock-stats > div { padding: 8px 12px; border: 1px solid var(--uui-divider); border-radius: 8px; background: var(--uui-surface-higher); }
+.mock-stats dt { font-size: 12px; color: var(--uui-text-secondary); }
+.mock-stats dd { margin: 0; font-size: 18px; font-weight: 600; }
+.mock-section { margin-top: 4px; }
+.mock-topics-result, .mock-review { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.mock-topics-result li { display: flex; justify-content: space-between; gap: 12px; }
+.mock-topic-score { color: var(--uui-text-secondary); white-space: nowrap; }
+.mock-review li { display: flex; flex-direction: column; gap: 2px; }
+
+/* ---------- Login (demo) ---------- */
+/* Two panels: branding on the left, the form centred in the right. Sized so the whole form fits a 1366x768
+   laptop without scrolling; shorter windows tighten the spacing further (see the max-height queries). */
+.login { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); min-height: 100vh; min-height: 100dvh; background: var(--uui-surface-main); }
+
+.login-aside {
+    background: linear-gradient(160deg, var(--uui-primary-70) 0%, color-mix(in srgb, var(--uui-primary-70) 72%, #000) 100%);
+    color: #fff;
+    padding: 40px 56px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+.login-brand { display: flex; align-items: center; gap: 12px; }
+.login-brand .brand-logo.on-dark { width: 36px; height: 36px; background: #fff; color: var(--uui-primary-70); }
+.login-aside .login-brand-name { color: #fff; }
+.login-aside-body { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 460px; padding: 32px 0; }
+.login .login-aside h2 { margin: 0 0 24px; font-size: 30px; line-height: 38px; font-weight: 600; color: #fff; }
+.login-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 22px; }
+.login-features li { display: flex; align-items: flex-start; gap: 12px; }
+.login-tick { flex: none; width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); display: flex; align-items: center; justify-content: center; }
+.login-tick svg { width: 16px; height: 16px; fill: #fff; }
+
+.login-main { display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; background: var(--uui-surface-main); }
+.login-card { width: 100%; max-width: 400px; }
+.login-brand-compact { display: none; margin-bottom: 20px; }
+.login .login-card h1 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; color: var(--uui-text-primary); }
+.login-sub { display: block; margin: 4px 0 20px; }
+
+/* Role choice: two equal cards, icon and name only. The selected one gets a primary border, tint and tick. */
+.role-select { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
+.role-select legend { padding: 0; margin-bottom: 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--uui-text-primary); }
+.role-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.role-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    height: 52px;
+    padding: 0 12px;
+    border: 1px solid var(--uui-control-border);
+    border-radius: 8px;
+    background: var(--uui-surface-main);
+    cursor: pointer;
+    transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+.role-option:hover { border-color: var(--uui-primary-50); }
+.role-option input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.role-option:has(input:focus-visible) { outline: 2px solid var(--uui-primary-50); outline-offset: 2px; }
+.role-option.is-selected { border-color: var(--uui-primary-50); background: var(--uui-primary-10); box-shadow: inset 0 0 0 1px var(--uui-primary-50); }
+.role-icon { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--uui-primary-10); color: var(--uui-primary-70); }
+.role-option.is-selected .role-icon { background: #fff; }
+.role-icon svg { width: 16px; height: 16px; fill: currentColor; }
+.role-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--uui-text-primary); }
+.role-check { flex: none; width: 18px; height: 18px; box-sizing: border-box; border: 1px solid var(--uui-control-border); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--uui-surface-main); }
+.role-check svg { width: 12px; height: 12px; fill: #fff; opacity: 0; }
+.role-option.is-selected .role-check { background: var(--uui-primary-70); border-color: var(--uui-primary-70); }
+.role-option.is-selected .role-check svg { opacity: 1; }
+
+.login-alert { margin-bottom: 4px; }
+.login-field { margin-top: 14px; }
+.password-field { position: relative; }
+.password-field input { padding-right: 48px; }
+.password-field .password-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+.login-forgot { margin: 4px 0 12px; }
+/* Same 40px height as the inputs above, so the whole form shares one control height. */
+.login .uui-button.uui-size-42.login-submit, .login .uui-button.uui-size-42.login-sso { width: 100%; height: 40px; min-height: 40px; justify-content: center; }
+.login-or { display: flex; align-items: center; gap: 12px; margin: 14px 0; color: var(--uui-text-secondary); font-size: 12px; line-height: 16px; }
+.login-or::before, .login-or::after { content: ''; flex: 1; height: 1px; background: var(--uui-divider); }
+.login-modal-text { display: block; margin-bottom: 16px; }
+
+/* Demo credentials: a labelled dropdown of the sample accounts. Choosing one fills the form. */
+.demo-box { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+.demo-label { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--uui-text-primary); }
+
+@media (max-width: 1100px) { .login-aside { padding: 32px 40px; } }
+@media (max-width: 900px) {
+    .login { grid-template-columns: minmax(0, 1fr); }
+    .login-aside { display: none; }
+    .login-brand-compact { display: flex; }
+}
+@media (max-width: 480px) {
+    .login-main { padding: 20px 16px; }
+}
+@media (max-width: 340px) { .role-options { grid-template-columns: 1fr; } }
+/* Short windows (small laptops, browser toolbars): tighten the vertical rhythm so nothing scrolls. */
+@media (min-width: 901px) and (max-height: 720px) {
+    .login-main { padding: 12px 24px; }
+    .login .login-card h1 { font-size: 24px; line-height: 30px; }
+    .login-sub { margin-bottom: 14px; }
+    .role-select { margin-bottom: 12px; }
+    .role-option { height: 46px; }
+    .login-field { margin-top: 10px; }
+    .login-forgot { margin: 2px 0 8px; }
+    .login-or { margin: 10px 0; }
+    .demo-box { margin-top: 10px; }
+}
+@media (min-width: 901px) and (max-height: 640px) {
+    .login-sub { display: none; }
+    .login .login-card h1 { margin-bottom: 12px; }
+    .login-main { padding: 8px 24px; }
+}
+
+/* ---------- Mentor dashboard ---------- */
+.m-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.m-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card .card-title { margin: 0 0 16px; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--uui-text-primary); }
+.card .card-head .card-title { margin: 0; }
+.m-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.m-list > li + li { border-top: 1px solid var(--uui-divider); }
+.m-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; min-width: 0; }
+button.m-row { width: 100%; padding: 10px 8px; margin: 0; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; box-sizing: border-box; }
+button.m-row:hover { background: var(--uui-surface-higher); }
+button.m-row:focus-visible { outline: 2px solid var(--uui-primary-50); outline-offset: -2px; }
+.m-row-main { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.m-row-title { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--uui-text-primary); }
+.m-row-what { font-weight: 400; color: var(--uui-text-primary); }
+.m-row-sub { font-size: 12px; line-height: 18px; color: var(--uui-text-secondary); }
+.m-row-bar { flex: none; width: 110px; }
+.m-row-pct { flex: none; width: 40px; text-align: right; font-size: 14px; font-weight: 600; color: var(--uui-text-primary); }
+.m-date { flex: none; width: 96px; display: flex; flex-direction: column; font-size: 12px; line-height: 18px; color: var(--uui-text-secondary); }
+.m-date b { font-size: 14px; font-weight: 600; color: var(--uui-text-primary); }
+.m-actions { flex: none; display: flex; gap: 8px; }
+.m-toolbar { flex-wrap: wrap; row-gap: 12px; align-items: center; }
+.m-search { width: 280px; max-width: 100%; }
+.m-empty { display: block; padding: 8px 0; }
+.m-table.card { padding: 8px 20px; }
+.m-comment { margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--uui-text-primary); }
+.m-rating { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--uui-text-primary); }
+.m-rating svg { width: 18px; height: 18px; fill: var(--uui-warning-50); }
+.user-chip.static { cursor: default; }
+.user-chip.static:hover { background: none; }
+
+.fb-about { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fb-rating-label { display: block; margin-top: 6px; }
+.mentor-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 12px 24px; }
+.mentor-facts dt { font-size: 12px; color: var(--uui-text-secondary); }
+.mentor-facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--uui-text-primary); }
+.detail-block { padding: 12px 24px; display: flex; flex-direction: column; gap: 8px; }
+.skill-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.skill-bars li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 40px; align-items: center; gap: 12px; font-size: 14px; }
+.skill-val { text-align: right; color: var(--uui-text-secondary); }
+
+@media (max-width: 1180px) {
+    .trainee-line .m-row-bar, .trainee-line .m-row-pct { display: none; }
+}
+@media (max-width: 1000px) {
+    .m-grid2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) { .m-grid3 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+    .trainee-line, .session-line, .feedback-line { flex-wrap: wrap; }
+    .m-actions { margin-left: auto; }
+    .mentor-facts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+    .m-grid3 { grid-template-columns: minmax(0, 1fr); }
+    .m-row-bar { display: none; }
+    .m-search { width: 100%; }
+    .skill-bars li { grid-template-columns: 80px minmax(0, 1fr) 40px; }
+}
+
+.m-status { flex: none; width: 128px; }
+@media (max-width: 760px) { .m-status { width: auto; } }
+@media (max-width: 1180px) { .trainee-line .m-status { width: auto; } }
+
+
+/* ---------- Group chat, group call ---------- */
+.chat-avatars { display: inline-flex; flex: none; }
+.chat-avatars > * + * { margin-left: -10px; box-shadow: 0 0 0 2px var(--uui-surface-main); border-radius: 50%; }
+.msg-note { align-self: center; padding: 2px 0; text-align: center; }
+.bubble .bubble-from { display: block; margin-bottom: 2px; }
+.call-avatars { display: flex; gap: 12px; }
+
+/* ---------- Mentor: Peer Connects ---------- */
+.pc-pair { display: flex; flex: none; width: 344px; min-width: 0; align-items: center; gap: 16px; }
+.pc-person { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pc-person { flex: 1 1 0; }
+.pc-done .m-date { width: 132px; }
+.pc-name { min-width: 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--uui-text-primary); }
+.pc-tags { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.pc-done .m-row-sub { line-height: 18px; }
+@media (max-width: 1180px) {
+    .pc-line { flex-wrap: wrap; row-gap: 8px; }
+    .pc-pair { width: auto; }
+    .pc-line .m-row-main { flex: 1 1 100%; order: 3; }
+    .pc-line .m-actions, .pc-line .pc-tags { margin-left: auto; }
+}
+@media (max-width: 520px) { .pc-pair { flex-direction: column; align-items: flex-start; gap: 8px; } .pc-person { flex: none; } }
+
+.pc-head { padding: 16px 0 12px; border-bottom: 1px solid var(--uui-divider); }
+.card .pc-head .card-title { margin: 0 0 2px; }
